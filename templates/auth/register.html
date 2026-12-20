@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Create Account — ResuGlyph{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 col-xl-8">
+        <div class="auth-card row g-0">
+          <!-- Side Info Panel -->
+          <div class="col-md-5 auth-side-panel d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="brand-icon" style="box-shadow: none;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <path d="m9 15 2 2 4-4"/>
+                  </svg>
+                </span>
+                <span class="fw-bold fs-5">ResuGlyph</span>
+              </div>
+              <h2 class="h4 fw-bold mb-3">Build tailored resumes backed by real NLP data.</h2>
+              <p class="small text-white-50 mb-4">
+                Keep every resume match private to your account, compare skill gaps across roles, and track your readiness over time.
+              </p>
+              <ul class="list-unstyled small text-white-50 d-flex flex-column gap-2">
+                <li><i class="bi bi-check2-circle text-info me-2"></i>TF-IDF &amp; cosine similarity engine</li>
+                <li><i class="bi bi-check2-circle text-info me-2"></i>PyMuPDF text extraction &amp; review</li>
+                <li><i class="bi bi-check2-circle text-info me-2"></i>Uploaded PDFs deleted after processing</li>
+                <li><i class="bi bi-check2-circle text-info me-2"></i>Secure PBKDF2 password hashing</li>
+              </ul>
+            </div>
+            <div class="small text-white-50 pt-4 border-top border-secondary border-opacity-25">
+              Already registered? <a href="{{ url_for('auth.login') }}" class="text-white fw-semibold text-decoration-underline">Sign in here</a>
+            </div>
+          </div>
+
+          <!-- Form Panel -->
+          <div class="col-md-7 p-4 p-sm-5">
+            <h1 class="h3 fw-extrabold text-navy mb-1">Create your account</h1>
+            <p class="text-muted small mb-4">Start analyzing your resume against job descriptions in seconds.</p>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <div class="mb-3">
+                <label for="name" class="form-label small fw-semibold text-navy">Full Name</label>
+                <input type="text" class="form-control form-control-saas" id="name" name="name"
+                       value="{{ form_data.get('name', '') }}" placeholder="e.g. Aarav Sharma"
+                       minlength="2" maxlength="120" required autofocus>
+              </div>
+
+              <div class="mb-3">
+                <label for="email" class="form-label small fw-semibold text-navy">Email Address</label>
+                <input type="email" class="form-control form-control-saas" id="email" name="email"
+                       value="{{ form_data.get('email', '') }}" placeholder="you@example.com"
+                       maxlength="180" required>
+              </div>
+
+              <div class="mb-3">
+                <label for="registerPassword" class="form-label small fw-semibold text-navy">Password</label>
+                <div class="input-group">
+                  <input type="password" class="form-control form-control-saas" id="registerPassword" name="password"
+                         placeholder="Minimum 8 characters" minlength="8" required style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                  <button class="btn btn-outline-secondary border" type="button" data-toggle-password="registerPassword" aria-label="Toggle password visibility" style="border-color: var(--slate-200) !important; border-top-right-radius: 10px; border-bottom-right-radius: 10px;">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+                <div class="password-strength-bar">
+                  <div class="password-strength-fill" id="passwordStrengthFill"></div>
+                </div>
+                <span id="passwordStrengthLabel" class="small text-muted mt-1 d-block"></span>
+              </div>
+
+              <div class="mb-4">
+                <label for="confirmPassword" class="form-label small fw-semibold text-navy">Confirm Password</label>
+                <div class="input-group">
+                  <input type="password" class="form-control form-control-saas" id="confirmPassword" name="confirm_password"
+                         placeholder="Re-enter your password" minlength="8" required style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                  <button class="btn btn-outline-secondary border" type="button" data-toggle-password="confirmPassword" aria-label="Toggle password visibility" style="border-color: var(--slate-200) !important; border-top-right-radius: 10px; border-bottom-right-radius: 10px;">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary-gradient w-100 py-2">
+                Create Account <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </form>
+
+            <p class="text-center text-muted small mt-4 mb-0">
+              Already have an account? <a href="{{ url_for('auth.login') }}" class="text-indigo fw-semibold text-decoration-none">Log in</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ResuGlyph{% endblock %}
+
+{% block content %}
+<!-- Header Band -->
+<div class="page-header-band">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div>
+        <span class="text-indigo small fw-bold text-uppercase">Workspace Overview</span>
+        <h1 class="h3 fw-extrabold text-navy mb-1">Welcome back, {{ g.user.name.split()[0] }}</h1>
+        <p class="text-muted small mb-0">
+          Review your resume alignment trends, recurring skill gaps, and recent job comparisons.
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('analysis.history') }}" class="btn btn-outline-navy">
+          <i class="bi bi-clock-history me-1"></i> View History
+        </a>
+        <a href="{{ url_for('analysis.analyze') }}" class="btn btn-primary-gradient">
+          <i class="bi bi-plus-circle me-1"></i> New Analysis
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="py-4">
+  <div class="container">
+    <!-- KPI Cards (real metrics computed from MySQL) -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-start justify-content-between">
+          <div>
+            <div class="stat-label">Total Analyses</div>
+            <div class="stat-value mt-1">{{ total_analyses }}</div>
+            <div class="small text-muted mt-1">Saved to your account</div>
+          </div>
+          <div class="stat-icon" style="background: rgba(79,70,229,0.1); color: var(--indigo-600);">
+            <i class="bi bi-files"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-start justify-content-between">
+          <div>
+            <div class="stat-label">Average Alignment</div>
+            <div class="stat-value mt-1">{{ avg_score }}<span class="fs-5 text-muted fw-semibold">%</span></div>
+            <div class="small text-muted mt-1">Mean TF-IDF similarity</div>
+          </div>
+          <div class="stat-icon" style="background: var(--sky-50); color: var(--sky-700);">
+            <i class="bi bi-graph-up"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-start justify-content-between">
+          <div>
+            <div class="stat-label">Highest Match</div>
+            <div class="stat-value mt-1">{{ best_score }}<span class="fs-5 text-muted fw-semibold">%</span></div>
+            <div class="small text-muted mt-1">Best textual alignment</div>
+          </div>
+          <div class="stat-icon" style="background: var(--emerald-50); color: var(--emerald-600);">
+            <i class="bi bi-trophy"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-start justify-content-between">
+          <div>
+            <div class="stat-label">Avg Skill Coverage</div>
+            <div class="stat-value mt-1">{{ avg_skill_rate }}<span class="fs-5 text-muted fw-semibold">%</span></div>
+            <div class="small text-muted mt-1">JD skills matched</div>
+          </div>
+          <div class="stat-icon" style="background: #f5f3ff; color: var(--violet-600);">
+            <i class="bi bi-check2-all"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if total_analyses == 0 %}
+      <!-- Empty State -->
+      <div class="card-saas p-5 text-center my-4">
+        <div class="dropzone-icon mx-auto mb-3" style="width: 68px; height: 68px; font-size: 2rem;">
+          <i class="bi bi-file-earmark-arrow-up"></i>
+        </div>
+        <h2 class="h4 fw-bold text-navy mb-2">No analyses yet</h2>
+        <p class="text-muted mx-auto mb-4" style="max-width: 480px;">
+          Upload your first PDF resume and paste a job description to see your real TF-IDF similarity score,
+          matching and missing skills, and tailored improvement suggestions.
+        </p>
+        <a href="{{ url_for('analysis.analyze') }}" class="btn btn-primary-gradient btn-lg">
+          <i class="bi bi-rocket-takeoff me-2"></i> Run Your First Analysis
+        </a>
+      </div>
+    {% else %}
+      <!-- Charts & Skill Gaps Row -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="card-saas p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div>
+                <h2 class="h6 fw-bold text-navy mb-0">Alignment &amp; Skill Coverage Trend</h2>
+                <p class="small text-muted mb-0">Your last {{ trend_labels|length }} saved analyses</p>
+              </div>
+            </div>
+            <div style="height: 250px; position: relative;">
+              <canvas id="dashboardTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card-saas p-4 h-100">
+            <h2 class="h6 fw-bold text-navy mb-1">Most Frequent Skill Gaps</h2>
+            <p class="small text-muted mb-3">Skills most often missing across your target roles</p>
+            {% if top_gaps %}
+              <div class="d-flex flex-column gap-2">
+                {% for skill, count in top_gaps %}
+                  <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-slate-soft border">
+                    <span class="skill-pill skill-missing" style="font-size: 0.78rem; padding: 0.22rem 0.6rem;">{{ skill }}</span>
+                    <span class="small fw-semibold text-muted">{{ count }} role{{ "s" if count != 1 else "" }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-4 text-muted small">
+                <i class="bi bi-check-circle text-success fs-4 d-block mb-2"></i>
+                No recurring missing skills recorded yet!
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Analyses Table -->
+      <div class="card-saas overflow-hidden">
+        <div class="p-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h2 class="h6 fw-bold text-navy mb-0">Recent Analyses</h2>
+            <p class="small text-muted mb-0">Showing your latest {{ recent_analyses|length }} comparison(s)</p>
+          </div>
+          <a href="{{ url_for('analysis.history') }}" class="btn btn-outline-navy btn-sm">
+            View All History <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-saas">
+            <thead>
+              <tr>
+                <th>Job Title &amp; Company</th>
+                <th>Similarity</th>
+                <th>Skill Match</th>
+                <th>Skills Breakdown</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_analyses %}
+                <tr>
+                  <td>
+                    <div class="fw-bold text-navy">{{ item.job_title }}</div>
+                    <div class="small text-muted">{{ item.company_name }}</div>
+                  </td>
+                  <td>
+                    <span class="score-badge {{ item.alignment_badge_class }}">{{ "%.1f"|format(item.similarity_score) }}%</span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2" style="min-width: 110px;">
+                      <div class="progress flex-grow-1" style="height: 6px; border-radius: 999px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ item.skill_match_rate }}%; background: var(--gradient-brand);"></div>
+                      </div>
+                      <span class="small fw-semibold text-navy">{{ "%.0f"|format(item.skill_match_rate) }}%</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="small text-success fw-semibold me-2"><i class="bi bi-check-circle-fill"></i> {{ (item.matching_skills or [])|length }}</span>
+                    <span class="small text-danger fw-semibold"><i class="bi bi-x-circle-fill"></i> {{ (item.missing_skills or [])|length }}</span>
+                  </td>
+                  <td class="small text-muted text-nowrap">{{ item.created_at.strftime('%b %d, %Y') }}</td>
+                  <td class="text-end text-nowrap">
+                    <a href="{{ url_for('analysis.view_result', analysis_id=item.id) }}" class="btn btn-outline-navy btn-sm me-1">
+                      <i class="bi bi-eye"></i> View
+                    </a>
+                    <button type="button" class="btn btn-light btn-sm text-danger border"
+                            data-delete-url="{{ url_for('analysis.delete_analysis', analysis_id=item.id) }}"
+                            data-delete-name="{{ item.job_title }} at {{ item.company_name }}"
+                            data-delete-next="dashboard"
+                            aria-label="Delete analysis">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if total_analyses > 0 %}
+<script>
+  const ctx = document.getElementById("dashboardTrendChart");
+  if (ctx) {
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: {{ trend_labels | tojson }},
+        datasets: [
+          {
+            label: "TF-IDF Similarity (%)",
+            data: {{ trend_scores | tojson }},
+            borderColor: "#4f46e5",
+            backgroundColor: "rgba(79, 70, 229, 0.1)",
+            tension: 0.35,
+            fill: true,
+            pointRadius: 4,
+            pointBackgroundColor: "#4f46e5",
+            borderWidth: 2.5
+          },
+          {
+            label: "Skill Match Rate (%)",
+            data: {{ trend_skills | tojson }},
+            borderColor: "#10b981",
+            backgroundColor: "rgba(16, 185, 129, 0.06)",
+            tension: 0.35,
+            fill: false,
+            pointRadius: 4,
+            pointBackgroundColor: "#10b981",
+            borderWidth: 2,
+            borderDash: [5, 4]
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { callback: (v) => v + "%", color: "#64748b", font: { size: 11 } },
+            grid: { color: "#f1f5f9" }
+          },
+          x: {
+            ticks: { color: "#64748b", font: { size: 11 } },
+            grid: { display: false }
+          }
+        },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: { usePointStyle: true, boxWidth: 8, color: "#334155", font: { size: 12, weight: "600" } }
+          },
+          tooltip: {
+            callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y}%` }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

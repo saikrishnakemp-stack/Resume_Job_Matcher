@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}New Resume Analysis — ResuGlyph{% endblock %}
+
+{% block content %}
+<div class="page-header-band">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+      <div>
+        <span class="text-indigo small fw-bold text-uppercase">NLP Matching Studio</span>
+        <h1 class="h3 fw-extrabold text-navy mb-1">Analyze Resume vs. Job Description</h1>
+        <p class="text-muted small mb-0">
+          Upload a text-based PDF resume and paste the target job description. Uploaded PDFs are processed securely and deleted immediately after analysis.
+        </p>
+      </div>
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-navy btn-sm align-self-start align-self-md-center">
+        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+
+<section class="py-4">
+  <div class="container">
+    <form method="POST" action="{{ url_for('analysis.analyze') }}" enctype="multipart/form-data"
+          id="analyzeForm" data-max-mb="{{ max_upload_mb }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row g-4">
+        <!-- Left Column: PDF Resume Upload + Preview -->
+        <div class="col-lg-5">
+          <div class="card-saas p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h2 class="h6 fw-bold text-navy mb-0">
+                <i class="bi bi-1-circle-fill text-indigo me-1"></i> Upload Resume (PDF)
+              </h2>
+              <span class="small text-muted">Max {{ max_upload_mb }} MB</span>
+            </div>
+
+            <div class="dropzone-saas" id="pdfDropzone">
+              <input type="file" name="resume" id="resumeFile" accept=".pdf,application/pdf" class="d-none">
+
+              <div id="dropzonePrompt">
+                <div class="dropzone-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                <div class="fw-bold text-navy mb-1">Drop your PDF resume here</div>
+                <div class="small text-muted mb-2">or click to browse from your computer</div>
+                <span class="badge rounded-pill text-bg-light border text-muted small">Text-based .PDF only</span>
+              </div>
+
+              <div id="fileSelectedBox" class="d-none">
+                <div class="file-selected-card mb-3">
+                  <i class="bi bi-file-earmark-pdf-fill text-danger fs-2 flex-shrink-0"></i>
+                  <div class="flex-grow-1 overflow-hidden">
+                    <div class="fw-bold text-navy text-truncate small" id="selectedFileName">resume.pdf</div>
+                    <div class="text-muted" style="font-size: 0.78rem;" id="selectedFileSize">0 KB</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-light border text-danger" id="removeFileBtn" title="Remove file">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-outline-navy btn-sm w-100" id="previewTextBtn"
+                        data-endpoint="{{ url_for('analysis.extract_preview') }}">
+                  <i class="bi bi-eye me-1"></i> Extract &amp; Preview Resume Text
+                </button>
+              </div>
+            </div>
+
+            <div id="fileClientError" class="small text-danger fw-semibold mt-2 d-none"></div>
+
+            <!-- Live Extraction Preview Panel -->
+            <div id="extractedPreviewPanel" class="mt-3 d-none">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span id="previewStatusBadge" class="badge rounded-pill text-bg-success">Text Extracted</span>
+                <span id="previewMeta" class="small text-muted"></span>
+              </div>
+              <p id="previewMessage" class="small mb-2"></p>
+              <div id="extractedTextContent" class="extracted-preview-box"></div>
+            </div>
+
+            {% if extraction_error %}
+              <div class="alert alert-saas alert-warning mt-3 mb-0 small">
+                <strong><i class="bi bi-exclamation-triangle me-1"></i> Extraction Issue:</strong>
+                {{ extraction_error.message }}
+              </div>
+            {% endif %}
+
+            <!-- Tips Box -->
+            <div class="mt-4 p-3 rounded-3 bg-slate-soft border small text-muted">
+              <div class="fw-semibold text-navy mb-1"><i class="bi bi-lightbulb text-warning me-1"></i> Tips for accurate extraction</div>
+              <ul class="mb-0 ps-3 d-flex flex-column gap-1">
+                <li>Use PDFs exported directly from Word, Google Docs, or LaTeX.</li>
+                <li>Scanned image PDFs require OCR before uploading.</li>
+                <li>Your raw PDF is deleted right after text extraction.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Job Details & JD Input -->
+        <div class="col-lg-7">
+          <div class="card-saas p-4 h-100 d-flex flex-column">
+            <h2 class="h6 fw-bold text-navy mb-3">
+              <i class="bi bi-2-circle-fill text-indigo me-1"></i> Target Job Details
+            </h2>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="jobTitle" class="form-label small fw-semibold text-navy">Job Title <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-saas" id="jobTitle" name="job_title"
+                       value="{{ form_data.get('job_title', '') }}"
+                       placeholder="e.g. Software Engineer Intern" minlength="2" maxlength="180" required>
+              </div>
+              <div class="col-md-6">
+                <label for="companyName" class="form-label small fw-semibold text-navy">Company Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-saas" id="companyName" name="company_name"
+                       value="{{ form_data.get('company_name', '') }}"
+                       placeholder="e.g. Acme Technologies" minlength="2" maxlength="180" required>
+              </div>
+            </div>
+
+            <div class="mb-3 flex-grow-1 d-flex flex-column">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <label for="jobDescription" class="form-label small fw-semibold text-navy mb-0">
+                  Job Description <span class="text-danger">*</span>
+                </label>
+                <span id="jdStats" class="small text-muted">0 words · 0 characters</span>
+              </div>
+              <textarea class="form-control form-control-saas flex-grow-1" id="jobDescription" name="job_description"
+                        rows="12" minlength="40" maxlength="30000" required
+                        placeholder="Paste the complete job description here (responsibilities, required skills, qualifications, tech stack)...">{{ form_data.get('job_description', '') }}</textarea>
+              <div class="form-text">Include the technical requirements section for the most accurate skills analysis.</div>
+            </div>
+
+            <div class="disclaimer-box mb-3">
+              <i class="bi bi-info-circle-fill text-indigo me-1"></i>
+              <strong>Method Note:</strong> Alignment scores are calculated with TF-IDF vectorization and cosine similarity.
+              They reflect textual overlap — not your actual probability of getting hired.
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <span class="small text-muted">
+                <i class="bi bi-tags me-1"></i> Scanning against <strong>{{ total_skills }}</strong> technical skills
+              </span>
+              <button type="submit" class="btn btn-primary-gradient btn-lg px-4">
+                <i class="bi bi-stars me-1"></i> Analyse Resume
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <!-- Collapsible Skills Dictionary Reference -->
+    <div class="card-saas mt-4 overflow-hidden">
+      <div class="accordion accordion-flush" id="skillsAccordion">
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-semibold text-navy bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSkills">
+              <i class="bi bi-list-check text-indigo me-2"></i>
+              View Supported Technical Skills Dictionary ({{ total_skills }} skills across {{ grouped_skills|length }} categories)
+            </button>
+          </h2>
+          <div id="collapseSkills" class="accordion-collapse collapse" data-bs-parent="#skillsAccordion">
+            <div class="accordion-body bg-slate-soft">
+              <div class="row g-3">
+                {% for category, skills in grouped_skills.items() %}
+                  <div class="col-md-6 col-lg-4">
+                    <div class="small fw-bold text-navy mb-1">{{ category }}</div>
+                    <div class="d-flex flex-wrap gap-1">
+                      {% for s in skills %}
+                        <span class="skill-pill skill-neutral" style="font-size: 0.72rem; padding: 0.18rem 0.5rem;">{{ s }}</span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay" aria-hidden="true">
+  <div class="loading-card">
+    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+      <span class="visually-hidden">Analyzing...</span>
+    </div>
+    <h3 class="h5 fw-bold text-navy mb-1">Analyzing Your Resume</h3>
+    <p class="small text-muted mb-0">
+      Extracting PDF text with PyMuPDF, running NLTK preprocessing, computing TF-IDF cosine similarity, and mapping technical skills...
+    </p>
+  </div>
+</div>
+{% endblock %}

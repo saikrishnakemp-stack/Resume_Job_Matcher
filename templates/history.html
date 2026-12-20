@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Analysis History — ResuGlyph{% endblock %}
+
+{% block content %}
+<div class="page-header-band">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div>
+        <span class="text-indigo small fw-bold text-uppercase">Saved Comparisons</span>
+        <h1 class="h3 fw-extrabold text-navy mb-1">Analysis History</h1>
+        <p class="text-muted small mb-0">
+          View, search, sort, or delete any of your previous resume–job description matches.
+        </p>
+      </div>
+      <a href="{{ url_for('analysis.analyze') }}" class="btn btn-primary-gradient">
+        <i class="bi bi-plus-circle me-1"></i> New Analysis
+      </a>
+    </div>
+  </div>
+</div>
+
+<section class="py-4">
+  <div class="container">
+    <!-- Filter & Search Bar -->
+    <div class="card-saas p-3 mb-4">
+      <form method="GET" action="{{ url_for('analysis.history') }}" class="row g-2 align-items-center">
+        <div class="col-md-6 col-lg-7">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0" style="border-color: var(--slate-200); border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" class="form-control form-control-saas border-start-0" name="q"
+                   value="{{ search_query }}" placeholder="Search by job title or company name..."
+                   style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <select name="sort" class="form-select form-select-saas" aria-label="Sort analyses">
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Sort: Newest First</option>
+            <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Sort: Oldest First</option>
+            <option value="highest" {% if sort_by == 'highest' %}selected{% endif %}>Sort: Highest Similarity</option>
+            <option value="lowest" {% if sort_by == 'lowest' %}selected{% endif %}>Sort: Lowest Similarity</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-outline-navy flex-grow-1">Apply</button>
+          {% if search_query or sort_by != 'newest' %}
+            <a href="{{ url_for('analysis.history') }}" class="btn btn-light border" title="Reset filters">
+              <i class="bi bi-x-lg"></i>
+            </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+    {% if analyses %}
+      <div class="card-saas overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-saas">
+            <thead>
+              <tr>
+                <th>Job Title &amp; Company</th>
+                <th>Similarity</th>
+                <th>Skill Coverage</th>
+                <th>Skills Summary</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in analyses %}
+                <tr>
+                  <td>
+                    <div class="fw-bold text-navy">{{ item.job_title }}</div>
+                    <div class="small text-muted">
+                      {{ item.company_name }}
+                      {% if item.resume_filename %}
+                        <span class="mx-1">·</span>
+                        <i class="bi bi-file-earmark-pdf"></i> {{ item.resume_filename }}
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <span class="score-badge {{ item.alignment_badge_class }}">
+                      {{ "%.1f"|format(item.similarity_score) }}%
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2" style="min-width: 115px;">
+                      <div class="progress flex-grow-1" style="height: 6px; border-radius: 999px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ item.skill_match_rate }}%; background: var(--gradient-brand);"></div>
+                      </div>
+                      <span class="small fw-semibold text-navy">{{ "%.0f"|format(item.skill_match_rate) }}%</span>
+                    </div>
+                  </td>
+                  <td class="text-nowrap">
+                    <span class="skill-pill skill-matching me-1" style="font-size: 0.72rem; padding: 0.18rem 0.52rem;">
+                      {{ (item.matching_skills or [])|length }} matched
+                    </span>
+                    <span class="skill-pill skill-missing" style="font-size: 0.72rem; padding: 0.18rem 0.52rem;">
+                      {{ (item.missing_skills or [])|length }} missing
+                    </span>
+                  </td>
+                  <td class="small text-muted text-nowrap">
+                    {{ item.created_at.strftime('%b %d, %Y') }}
+                    <div style="font-size: 0.74rem;">{{ item.created_at.strftime('%I:%M %p') }}</div>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <a href="{{ url_for('analysis.view_result', analysis_id=item.id) }}" class="btn btn-outline-navy btn-sm me-1">
+                      <i class="bi bi-eye me-1"></i> View
+                    </a>
+                    <button type="button" class="btn btn-light btn-sm text-danger border"
+                            data-delete-url="{{ url_for('analysis.delete_analysis', analysis_id=item.id) }}"
+                            data-delete-name="{{ item.job_title }} at {{ item.company_name }}"
+                            aria-label="Delete analysis">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="small text-muted mt-3">
+        Showing {{ analyses|length }} record{{ "s" if analyses|length != 1 else "" }} belonging strictly to your account.
+      </div>
+    {% else %}
+      <div class="card-saas p-5 text-center">
+        <div class="dropzone-icon mx-auto mb-3"><i class="bi bi-clock-history"></i></div>
+        {% if search_query %}
+          <h2 class="h5 fw-bold text-navy mb-2">No matching records found</h2>
+          <p class="text-muted mb-3">No saved analyses matched "<strong>{{ search_query }}</strong>".</p>
+          <a href="{{ url_for('analysis.history') }}" class="btn btn-outline-navy">Clear Search</a>
+        {% else %}
+          <h2 class="h5 fw-bold text-navy mb-2">Your analysis history is empty</h2>
+          <p class="text-muted mb-4">Run your first resume comparison to start building your history.</p>
+          <a href="{{ url_for('analysis.analyze') }}" class="btn btn-primary-gradient">
+            <i class="bi bi-plus-circle me-1"></i> Run First Analysis
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

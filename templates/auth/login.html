@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Log In — ResuGlyph{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 col-xl-8">
+        <div class="auth-card row g-0">
+          <!-- Side Info Panel -->
+          <div class="col-md-5 auth-side-panel d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="brand-icon" style="box-shadow: none;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <path d="m9 15 2 2 4-4"/>
+                  </svg>
+                </span>
+                <span class="fw-bold fs-5">ResuGlyph</span>
+              </div>
+              <h2 class="h4 fw-bold mb-3">Welcome back to your workspace.</h2>
+              <p class="small text-white-50 mb-4">
+                Access your dashboard, review past job description matches, and run fresh analyses anytime.
+              </p>
+            </div>
+            <div class="small text-white-50 pt-4 border-top border-secondary border-opacity-25">
+              New to ResuGlyph? <a href="{{ url_for('auth.register') }}" class="text-white fw-semibold text-decoration-underline">Create a free account</a>
+            </div>
+          </div>
+
+          <!-- Form Panel -->
+          <div class="col-md-7 p-4 p-sm-5">
+            <h1 class="h3 fw-extrabold text-navy mb-1">Log in</h1>
+            <p class="text-muted small mb-4">Enter your credentials to access your dashboard.</p>
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+              <div class="mb-3">
+                <label for="email" class="form-label small fw-semibold text-navy">Email Address</label>
+                <input type="email" class="form-control form-control-saas" id="email" name="email"
+                       value="{{ email or '' }}" placeholder="you@example.com" required autofocus>
+              </div>
+
+              <div class="mb-4">
+                <label for="loginPassword" class="form-label small fw-semibold text-navy">Password</label>
+                <div class="input-group">
+                  <input type="password" class="form-control form-control-saas" id="loginPassword" name="password"
+                         placeholder="Enter your password" required style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                  <button class="btn btn-outline-secondary border" type="button" data-toggle-password="loginPassword" aria-label="Toggle password visibility" style="border-color: var(--slate-200) !important; border-top-right-radius: 10px; border-bottom-right-radius: 10px;">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary-gradient w-100 py-2">
+                Sign In <i class="bi bi-box-arrow-in-right ms-1"></i>
+              </button>
+            </form>
+
+            <p class="text-center text-muted small mt-4 mb-0">
+              Don't have an account yet? <a href="{{ url_for('auth.register') }}" class="text-indigo fw-semibold text-decoration-none">Register free</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

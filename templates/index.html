@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}ResuGlyph — AI-Powered Resume &amp; Job Description Matcher{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <div class="hero-badge mb-3">
+          <i class="bi bi-cpu"></i>
+          Powered by TF-IDF, Cosine Similarity &amp; NLP
+        </div>
+        <h1 class="hero-title mb-3">
+          Align your resume with every job —
+          <span class="hero-gradient-text">with real NLP insight.</span>
+        </h1>
+        <p class="hero-subtitle mb-4">
+          Upload your PDF resume, paste a target job description, and get transparent
+          skill-gap analysis, weighted keyword overlap, and actionable recommendations.
+          Built for job seekers who value clarity over black-box scores.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          {% if g.user %}
+            <a href="{{ url_for('analysis.analyze') }}" class="btn btn-primary-gradient btn-lg">
+              <i class="bi bi-plus-circle me-2"></i> Start New Analysis
+            </a>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-navy btn-lg">
+              Open Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary-gradient btn-lg">
+              Get Started Free <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-navy btn-lg">
+              Sign In
+            </a>
+          {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-4 text-muted small fw-medium">
+          <span><i class="bi bi-shield-check text-success me-1"></i> Private &amp; PDFs auto-deleted</span>
+          <span><i class="bi bi-lightning-charge text-indigo me-1"></i> {{ total_skills }}+ tracked tech skills</span>
+          <span><i class="bi bi-database-check text-primary me-1"></i> Saved MySQL history</span>
+        </div>
+      </div>
+
+      <!-- Illustrative Workflow Preview Card (explicitly labeled as sample preview) -->
+      <div class="col-lg-6">
+        <div class="hero-preview-card">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <div class="hero-window-dots"><span></span><span></span><span></span></div>
+            <span class="badge rounded-pill text-bg-light border text-muted small fw-semibold">
+              Sample Interface Preview
+            </span>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+              <div class="small text-muted fw-semibold">Example Report Layout</div>
+              <div class="fw-bold text-navy fs-5">Python Backend Developer</div>
+            </div>
+            <span class="score-badge score-strong">
+              <i class="bi bi-bar-chart-fill"></i> Cosine Similarity
+            </span>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-4">
+              <div class="p-3 rounded-3 bg-slate-soft border text-center">
+                <div class="small text-muted fw-semibold">Matching</div>
+                <div class="fs-5 fw-bold text-success">Python, Flask</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded-3 bg-slate-soft border text-center">
+                <div class="small text-muted fw-semibold">Missing</div>
+                <div class="fs-5 fw-bold text-danger">Docker, AWS</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded-3 bg-slate-soft border text-center">
+                <div class="small text-muted fw-semibold">Additional</div>
+                <div class="fs-5 fw-bold text-primary">React, NLP</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-3" style="background: rgba(79,70,229,0.06); border: 1px solid rgba(79,70,229,0.16);">
+            <div class="d-flex align-items-start gap-2 small">
+              <i class="bi bi-info-circle-fill text-indigo mt-1"></i>
+              <span class="text-secondary">
+                <strong>Transparent Scoring:</strong> Actual scores are computed live on our Flask backend
+                using NLTK preprocessing, scikit-learn TF-IDF vectors, and cosine similarity — never randomized or hardcoded.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5 bg-white border-bottom">
+  <div class="container py-3">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+      <span class="text-indigo fw-bold small text-uppercase letter-spacing">Core Capabilities</span>
+      <h2 class="fw-extrabold text-navy mt-1 mb-2">Everything you need to tailor smarter resumes</h2>
+      <p class="text-muted mb-0">
+        Designed around genuine NLP techniques, secure handling of your documents, and clear visual feedback.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon"><i class="bi bi-file-earmark-pdf"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">Smart PDF Extraction</h3>
+          <p class="text-muted small mb-0">
+            Extracts readable text with PyMuPDF, previews it before analysis, validates file integrity,
+            and detects scanned image-only PDFs that may require OCR.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon emerald"><i class="bi bi-diagram-3"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">TF-IDF &amp; Cosine Similarity</h3>
+          <p class="text-muted small mb-0">
+            Applies tokenization, stop-word removal, lemmatization, and unigram/bigram TF-IDF vectors
+            to measure honest textual alignment between your resume and the role.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon violet"><i class="bi bi-tags"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">Categorized Skills Analysis</h3>
+          <p class="text-muted small mb-0">
+            Automatically detects matching, missing, and additional skills across {{ total_skills }}+
+            technical competencies with alias support (e.g., DSA, sklearn, NLP, C++).
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon sky"><i class="bi bi-bar-chart-line"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">Interactive Visual Reports</h3>
+          <p class="text-muted small mb-0">
+            Explore similarity gauges, category breakdown charts, top matching &amp; missing terms,
+            and actionable recommendations tailored to your actual analysis output.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon amber"><i class="bi bi-clock-history"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">Personal Analysis History</h3>
+          <p class="text-muted small mb-0">
+            Track applications over time in MySQL with search, sorting, trend charts, and isolated
+            user accounts — view or delete any past record anytime.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-saas card-saas-hover p-4 h-100">
+          <div class="feature-icon rose"><i class="bi bi-shield-lock"></i></div>
+          <h3 class="h5 fw-bold text-navy mb-2">Privacy-First Security</h3>
+          <p class="text-muted small mb-0">
+            PBKDF2 password hashing, CSRF protection, ORM SQL injection safety, and immediate deletion
+            of uploaded PDFs so raw resumes are never exposed or stored unnecessarily.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-5 bg-slate-soft border-bottom">
+  <div class="container py-3">
+    <div class="text-center mx-auto mb-5" style="max-width: 600px;">
+      <span class="text-indigo fw-bold small text-uppercase">Simple Workflow</span>
+      <h2 class="fw-extrabold text-navy mt-1 mb-2">How ResuGlyph works</h2>
+      <p class="text-muted mb-0">From resume upload to actionable feedback in four clear steps.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="card-saas p-4 h-100">
+          <div class="step-number">1</div>
+          <h3 class="h6 fw-bold text-navy">Upload PDF Resume</h3>
+          <p class="text-muted small mb-0">Drop your resume PDF and optionally preview the exact text extracted by PyMuPDF.</p>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card-saas p-4 h-100">
+          <div class="step-number">2</div>
+          <h3 class="h6 fw-bold text-navy">Paste Job Description</h3>
+          <p class="text-muted small mb-0">Add the target job title, company name, and full technical job description.</p>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card-saas p-4 h-100">
+          <div class="step-number">3</div>
+          <h3 class="h6 fw-bold text-navy">NLP Pipeline Runs</h3>
+          <p class="text-muted small mb-0">Backend cleans tokens, computes TF-IDF cosine similarity, and maps skill categories.</p>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card-saas p-4 h-100">
+          <div class="step-number">4</div>
+          <h3 class="h6 fw-bold text-navy">Review &amp; Improve</h3>
+          <p class="text-muted small mb-0">Inspect visual dashboards, spot skill gaps, follow suggestions, and track history.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Supported Skills Showcase -->
+<section id="skills" class="py-5 bg-white">
+  <div class="container py-3">
+    <div class="row align-items-center mb-4">
+      <div class="col-lg-8">
+        <span class="text-indigo fw-bold small text-uppercase">Expandable Skills Dictionary</span>
+        <h2 class="fw-extrabold text-navy mt-1 mb-1">{{ total_skills }} technical skills across {{ grouped_skills|length }} domains</h2>
+        <p class="text-muted mb-0">Maintained in a clean modular dictionary (`nlp/skills_dictionary.py`) for easy future expansion.</p>
+      </div>
+    </div>
+    <div class="row g-3">
+      {% for category, skills in grouped_skills.items() %}
+        <div class="col-md-6 col-lg-4">
+          <div class="p-3 rounded-3 bg-slate-soft border h-100">
+            <div class="fw-bold text-navy small mb-2">{{ category }} <span class="text-muted fw-normal">({{ skills|length }})</span></div>
+            <div class="d-flex flex-wrap gap-1 skill-group-list">
+              {% for s in skills[:10] %}
+                <span class="skill-pill skill-neutral" style="font-size: 0.74rem; padding: 0.22rem 0.55rem;">{{ s }}</span>
+              {% endfor %}
+              {% if skills|length > 10 %}
+                {% for s in skills[10:] %}
+                  <span class="skill-pill skill-neutral extra-skill d-none" style="font-size: 0.74rem; padding: 0.22rem 0.55rem;">{{ s }}</span>
+                {% endfor %}
+                <button type="button"
+                        class="skill-pill skill-toggle-btn"
+                        data-more-count="{{ skills|length - 10 }}"
+                        aria-expanded="false">
+                  +{{ skills|length - 10 }} more
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Bottom CTA -->
+<section class="py-5">
+  <div class="container">
+    <div class="card-navy p-5 text-center">
+      <h2 class="fw-extrabold mb-2">Ready to benchmark your resume?</h2>
+      <p class="text-white-50 mx-auto mb-4" style="max-width: 540px;">
+        Create a free account to run unlimited analyses, review extracted resume text, and track your alignment progress in MySQL.
+      </p>
+      <a href="{{ url_for('analysis.analyze') if g.user else url_for('auth.register') }}" class="btn btn-light btn-lg fw-bold px-4" style="color: var(--navy-900); border-radius: 10px;">
+        {{ "Run New Analysis" if g.user else "Create Your Account" }} <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}
